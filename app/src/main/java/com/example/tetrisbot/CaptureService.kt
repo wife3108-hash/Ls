@@ -29,7 +29,7 @@ class CaptureService : Service() {
             .setContentText("螢幕辨識服務正在執行")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .build()
-        if (Build.VERSION.SDK_INT >=  Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         } else startForeground(1, notification)
 
