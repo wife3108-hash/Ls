@@ -84,14 +84,26 @@ class BotService : AccessibilityService() {
         val cx = reader.boardCenterX(dm.widthPixels)
 
         while (currentCoroutineContext().isActive) {
-            val g = grabber ?: run { delay(50); continue }
-            val bmp = g.latest() ?: run { delay(10); continue }
+            val g = grabber
+            if (g == null) {
+                delay(50)
+                continue
+            }
+            val bmp = g.latest()
+            if (bmp == null) {
+                delay(10)
+                continue
+            }
             val screen = reader.read(bmp)
             val falling = fallingAtSpawn(screen)
             if (!isTetromino(falling)) { delay(10); continue }
 
             val locked = lockedOf(screen)
-            val move = bestMove(locked, falling) ?: run { delay(100); continue }
+            val move = bestMove(locked, falling)
+            if (move == null) {
+                delay(100)
+                continue
+            }
 
             // 1) 旋轉
             if (move.rotations > 0) {
