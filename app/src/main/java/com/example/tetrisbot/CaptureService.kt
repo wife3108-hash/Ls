@@ -26,12 +26,10 @@ class CaptureService : Service() {
 
     private var projection: MediaProjection? = null
     private var grabber: ScreenGrabber? = null
-    private var callback: MediaProjection.Callback? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Android 10+ requires the mediaProjection foreground-service type.
         createChannel()
         val notification = Notification.Builder(this, CHANNEL)
             .setContentTitle("LS Tetris Bot")
@@ -46,27 +44,25 @@ class CaptureService : Service() {
         }
 
         return try {
-            val code = intent?.getIntExtra(EXTRA_RESULT_CODE, 0)
-                ?: error("Missing MediaProjection result code")
-            val data = getResultData(intent)
-                ?: error("Missing MediaProjection result data")
+            val source = intent ?: error("Missing service intent")
+            val code = source.getIntExtra(EXTRA_RESULT_CODE, 0)
+            val data = getResultData(source) ?: error("Missing MediaProjection result data")
 
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val newProjection = manager.getMediaProjection(code, data)
+            projection = newProjection
 
-            // Android 14+ requires a callback before creating the virtual display.
-            val newCallback = object : MediaProjection.Callback() {
+            // Android 14+ requires a callback before createVirtualDisplay().
+            val callback = object : MediaProjection.Callback() {
                 override fun onStop() {
                     Log.w(TAG, "MediaProjection stopped by system")
                     releaseCapture(stopProjection = false)
                     stopSelf()
                 }
             }
-            newProjection.registerCallback(newCallback, Handler(Looper.getMainLooper()))
+            newProjection.registerCallback(callback, Handler(Looper.getMainLooper()))
 
-            // Keep the callback registered before ScreenGrabber calls createVirtualDisplay().
-            projection = newProjection
-            callback = newCallback
+            // ScreenGrabber creates the VirtualDisplay, so registration must happen first.
             val (width, height, densityDpi) = getRealScreenSize()
             grabber = ScreenGrabber(newProjection, width, height, densityDpi)
             BotService.grabber = grabber
@@ -111,7 +107,6 @@ class CaptureService : Service() {
         grabber = null
         val oldProjection = projection
         projection = null
-        callback = null
         if (stopProjection) oldProjection?.stop()
     }
 
