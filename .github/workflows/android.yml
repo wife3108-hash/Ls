@@ -17,6 +17,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Extract fixed source archive
+        run: unzip -o LoooooSTetrisBot-fixed.zip -d .
       - name: Locate Android SDK and install packages
         shell: bash
         run: |
@@ -30,9 +32,6 @@ jobs:
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          # sdkmanager closes stdin after accepting all licenses; yes may then
-          # receive SIGPIPE. Keep pipefail disabled only for this pipeline so
-          # the step reports sdkmanager's exit status, not yes's SIGPIPE.
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
@@ -40,10 +39,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Build fixed source debug APK
+        run: gradle --no-daemon -p LSTetrisBot :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: LS-TetrisBot-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: LS-TetrisBot-fixed-debug
+          path: LSTetrisBot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
