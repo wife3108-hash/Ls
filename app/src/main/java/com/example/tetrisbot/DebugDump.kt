@@ -20,7 +20,6 @@ object DebugDump {
     fun start(context: Context) {
         if (!running.compareAndSet(false, true)) return
         val output = File(context.getExternalFilesDir(null) ?: context.filesDir, "debug.png")
-        val appContext = context.applicationContext
         worker = Thread({
             val reader = BoardReader()
             while (running.get() && !Thread.currentThread().isInterrupted) {
@@ -74,8 +73,8 @@ object DebugDump {
             for (row in 0 until ROWS) {
                 for (col in 0 until COLS) {
                     paint.color = if (board[row][col]) Color.GREEN else Color.RED
-                    val x = (left * width + (col + 0.5f) * cellWidth)
-                    val y = (top * height + (row + 0.5f) * cellHeight)
+                    val x = left * width + (col + 0.5f) * cellWidth
+                    val y = top * height + (row + 0.5f) * cellHeight
                     canvas.drawCircle(x, y, (width / 240f).coerceIn(5f, 12f), paint)
                 }
             }
