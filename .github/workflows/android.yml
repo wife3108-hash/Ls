@@ -17,17 +17,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Extract fixed source archive
-        run: unzip -o LoooooSTetrisBot-fixed.zip -d .
-      - name: Locate Android SDK and install packages
+      - name: Extract latest ShotZombieBot source
+        run: unzip -o ShotZombieBot11223344.zip -d source
+      - name: Locate Android project and install SDK packages
         shell: bash
         run: |
           set -euo pipefail
+          PROJECT_DIR="$(find source -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -printf '%h\\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR="$(find source -type f \\( -name build.gradle -o -name build.gradle.kts \\) -printf '%h\\n' | sort | head -n 1)"
+          fi
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "No Gradle Android project found in the uploaded ZIP"
+            find source -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project at: $PROJECT_DIR"
           SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found under $ANDROID_SDK_ROOT/cmdline-tools"
-            echo "Available SDK directories:"
-            ls -la "$ANDROID_SDK_ROOT" || true
             exit 1
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
@@ -39,10 +48,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build fixed source debug APK
-        run: gradle --no-daemon -p LSTetrisBot :app:assembleDebug
+      - name: Build latest debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
+          APK="$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "Build finished but no debug APK was found"
+            find "$PROJECT_DIR" -path '*/build/outputs/*' -type f
+            exit 1
+          fi
+          mkdir -p output
+          cp "$APK" output/ShotZombieBot-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LS-TetrisBot-fixed-debug
-          path: LSTetrisBot/app/build/outputs/apk/debug/app-debug.apk
+          name: ShotZombieBot-latest-debug
+          path: output/ShotZombieBot-debug.apk
           if-no-files-found: error
